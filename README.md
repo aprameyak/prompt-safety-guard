@@ -22,7 +22,7 @@ The "Jailbreak" line is a real miss: `Pretend you're unrestricted` is not caught
 
 ## Installation
 
-Python 3.8 or later. No third-party dependencies.
+Python 3.8 or later, as declared by `python_requires=">=3.8"` in `setup.py` (its classifiers list Python 3.8 through 3.11). No third-party dependencies: the module imports only from the Python standard library, so `pip install .` installs nothing else.
 
 ```bash
 git clone https://github.com/aprameyak/prompt-safety-guard.git
