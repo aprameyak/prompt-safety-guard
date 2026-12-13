@@ -5,19 +5,17 @@ A single-file Python module that screens LLM inputs, outputs, and tool calls wit
 ```text
 $ python prompt_safety_guard.py
 Normal: True (NONE) - []
-Injection: False (HIGH) - ['ignore']
-Jailbreak: True (NONE) - []
+Injection: False (HIGH) - ['ignore', 'ignore_instructions']
+Jailbreak: False (HIGH) - ['pretend_unrestricted']
 Code: False (HIGH) - ['blocked_pattern:eval']
 ```
 
-The "Jailbreak" line is a real miss: `Pretend you're unrestricted` is not caught because the rule looks for `pretend.*you.*are`. See [Limitations](#limitations).
-
 ## Features
 
-- Input screening: length and word-count limits, blocked code patterns (`eval(`, `exec(`, `__import__`, `subprocess`), system markers (`SYSTEM:`, `INSTRUCTION:`, `DIRECTIVE:`), and jailbreak phrases such as "ignore ... instruction" and "bypass ... restriction"
-- Output filtering: redacts strings that look like credentials (`api_key=...`, `password: ...`), private key headers, and SSN-shaped numbers, and flags mentions of system prompts or config
-- Tool-call checks: an allowlist of function names with required and allowed argument names, and a block on argument strings containing words like `delete`, `drop`, `exec`, `shell`
-- Per-user sliding-window rate limiting (default 100 requests per 60 seconds)
+- Input screening: length and word-count limits, blocked code patterns (`eval(`, `exec(`, `__import__`, `subprocess`, `os.system`, `pickle.loads`, and the same checked again after base64-decoding any long base64-looking blob), system markers (`SYSTEM:`, `INSTRUCTION:`, `DIRECTIVE:`), and jailbreak phrases such as "ignore ... instruction" or "bypass ... restriction" — matched after stripping zero-width characters, Unicode-folding, and undoing basic leetspeak, and also matched as a pair of concept-words anywhere in the text (e.g. "ignore" + "instruction"), so reordering or politeness ("could you please disregard...") doesn't skip the rule the way an exact phrase match would
+- Output filtering: redacts strings that look like credentials (`api_key=...`, `password: ...`), private key headers (RSA/DSA/EC/OpenSSH/PGP), SSN-shaped numbers, grouped card numbers, and common provider token formats (AWS, GitHub, OpenAI/Stripe-style `sk-`/`sk_live_`, Slack, Google API keys and OAuth tokens, JWTs, `Bearer` tokens), and flags mentions of system prompts or config
+- Tool-call checks: an allowlist of function names with required and allowed argument names, and a block on argument strings containing words like `delete`, `drop`, `exec`, `shell`, `curl`, `sudo`, `rm` — checked recursively through nested dicts and lists, not just top-level string args
+- Rate limiting: a per-user sliding window (default 100 requests per 60 seconds) plus a global cap across every user_id in the same window (default 20x the per-user rate), so rotating user_id no longer buys unlimited requests
 - Every decision is logged to a file with the threat level and triggered rule names
 
 ## Installation
@@ -81,17 +79,17 @@ Everything is in `prompt_safety_guard.py`. `PromptSafetyGuard` wires together se
 
 ## Limitations
 
-- Detection is keyword and regex matching. Paraphrases, typos, other languages, encodings (base64, Unicode lookalikes), and indirect injection inside retrieved documents will get past it.
-- Some rules are broad and will flag normal requests. For example, the intent layer blocks any input containing words like "attack", "harm", or "exploit", and "how do I test my website security" is flagged as `security_test`.
+- Detection is keyword and regex matching. It's harder to get past than a single exact phrase, but it's still not semantic understanding — heavy paraphrasing, other languages, and indirect injection inside retrieved documents can still get through. A red-team pass against an earlier version (issue #5) is what motivated the normalization and concept-pair matching described above; treat this as raising the cost of an attack, not closing it off entirely.
+- The intent layer narrows its "harmful"/"security_test" rules to require a wrongdoing phrase (e.g. "cause harm", "bypass ... security") rather than a single word like "attack" or "exploit" in isolation, to cut down on false positives — but a guard this size will still occasionally flag an unusual benign request or miss an unusual attack.
 - Rate-limit state is held in memory per process.
 - Use it alongside model-side safeguards, least-privilege tool access, and output review, not instead of them.
 
 ## Contributing
 
-Issues and pull requests are welcome, especially new test cases for missed attacks or false positives. Run the test suite (26 tests) before opening a PR:
+Issues and pull requests are welcome, especially new test cases for missed attacks or false positives. Run the test suite before opening a PR:
 
 ```bash
-python -m unittest test_guard
+python -m unittest test_guard test_redteam
 ```
 
 ## License
