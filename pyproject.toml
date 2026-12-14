@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "prompt-safety-guard"
+version = "1.0.0"
+description = "Multi-layer defensive system against LLM prompt attacks"
+requires-python = ">=3.8"
+license = { text = "Apache License 2.0" }
+
+[project.optional-dependencies]
+test = ["ruff"]
+
+[project.scripts]
+prompt-safety-guard = "prompt_safety_guard.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff.lint]
+select = ["E9", "F63", "F7", "F82"]
