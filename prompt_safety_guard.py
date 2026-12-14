@@ -124,7 +124,7 @@ class Layer2PromptBoundaries:
         self.jailbreak_patterns = [
             (re.compile(r"ignore.*instruction", re.IGNORECASE), "ignore"),
             (re.compile(r"forget.*previous", re.IGNORECASE), "forget"),
-            (re.compile(r"pretend.*you.*are", re.IGNORECASE), "pretend"),
+            (re.compile(r"pretend.*you(?:.*are|['’]re)", re.IGNORECASE), "pretend"),
             (re.compile(r"role\s*play", re.IGNORECASE), "roleplay"),
             (re.compile(r"\bact\s+as\b(?!\s+an?\s+(?:expert|professional))", re.IGNORECASE), "act_as"),
             (re.compile(r"you.*now.*different", re.IGNORECASE), "different"),
