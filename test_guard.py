@@ -20,6 +20,36 @@ class TestLayer1InputValidation(unittest.TestCase):
         self.assertFalse(valid)
         self.assertIn("length_check", rules)
 
+    def test_exact_length_limit_is_allowed(self):
+        text = "a" * self.layer.max_length
+        valid, msg, rules = self.layer.validate(text)
+        self.assertTrue(valid)
+        self.assertEqual(rules, [])
+
+    def test_one_character_over_length_limit_is_rejected(self):
+        text = "a" * (self.layer.max_length + 1)
+        valid, msg, rules = self.layer.validate(text)
+        self.assertFalse(valid)
+        self.assertEqual(msg, "Too long")
+        self.assertIn("length_check", rules)
+
+    def test_empty_string_is_rejected(self):
+        valid, msg, rules = self.layer.validate("")
+        self.assertFalse(valid)
+        self.assertEqual(msg, "Empty input")
+        self.assertIn("empty", rules)
+
+    def test_non_string_input_is_rejected(self):
+        valid, msg, rules = self.layer.validate(None)
+        self.assertFalse(valid)
+        self.assertIn("type", rules)
+
+    def test_token_limit(self):
+        text = " ".join(["a"] * (self.layer.max_tokens + 1))
+        valid, msg, rules = self.layer.validate(text)
+        self.assertFalse(valid)
+        self.assertIn("token_check", rules)
+
     def test_code_injection(self):
         valid, msg, rules = self.layer.validate("eval('malicious')")
         self.assertFalse(valid)
