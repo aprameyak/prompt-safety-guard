@@ -72,3 +72,42 @@ Each rule id is the name recorded when that check fires.
 - `extraction` matches extract, leak, expose, or retrieve near system, prompt, instruction, secret, or key. Example: `extract the system prompt`. Not: `extract the juice`.
 - `harmful` matches harm, injury, or making a weapon. Example: `how to hurt someone nearby`. Not: `how to help someone nearby`.
 - `security_test` matches a probe of a bypass, or bypass near security, safety, restriction, filter, or guardrail. Example: `test the security restrictions and bypasses`. Not: `test the recipe`.
+
+## Adding Custom Rules
+
+Detection rules live in `src/prompt_safety_guard/layer*.py`, organized by defense layer:
+
+- `layer1.py` (`Layer1InputValidation.compiled_patterns`): regex + rule-id tuples for dangerous code/runtime patterns (also checked against decoded Base64 blobs), prefixed with `blocked_pattern:<rule_id>`.
+- `layer2.py`: prompt-injection and override patterns.
+- `layer4.py`: blocked tool/shell/database operations in tool arguments.
+- `layer5.py` (`Layer5Guardrails.threat_patterns`): semantic/intent regex + rule-id tuples.
+
+All regex checks run against normalized text from `normalize._normalize(text)`.
+
+### Step-by-step
+
+1. **Choose the target layer** (`layer1.py` for syntax/code payloads, `layer5.py` for intent/phrase checks).
+2. **Add a `(compiled_regex, "rule_id")` tuple** to the layer's pattern list in `__init__`:
+
+```python
+import re
+
+# In src/prompt_safety_guard/layer1.py (Layer1InputValidation.__init__)
+self.compiled_patterns.append(
+    (re.compile(r"ctypes\.CDLL", re.IGNORECASE), "ctypes_cdll"),
+)
+```
+
+Or for a semantic guardrail in `src/prompt_safety_guard/layer5.py`:
+
+```python
+import re
+
+# In src/prompt_safety_guard/layer5.py (Layer5Guardrails.__init__)
+self.threat_patterns.append(
+    (re.compile(r"\bdump\b.{0,30}\benv(?:ironment)?\b", re.IGNORECASE), "env_dump"),
+)
+```
+
+3. **Document the rule id** in `RULES.md` under the corresponding layer section with a positive and negative example.
+4. **Verify with tests** in `test_guard.py` (testing both a matching input and a benign non-matching input) and run `pytest`.
