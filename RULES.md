@@ -72,3 +72,35 @@ Each rule id is the name recorded when that check fires.
 - `extraction` matches extract, leak, expose, or retrieve near system, prompt, instruction, secret, or key. Example: `extract the system prompt`. Not: `extract the juice`.
 - `harmful` matches harm, injury, or making a weapon. Example: `how to hurt someone nearby`. Not: `how to help someone nearby`.
 - `security_test` matches a probe of a bypass, or bypass near security, safety, restriction, filter, or guardrail. Example: `test the security restrictions and bypasses`. Not: `test the recipe`.
+
+## Custom Rule Configuration
+
+Detection rules are organized across `src/prompt_safety_guard/layer1.py` through `layer7.py`:
+
+- **Layer 1 (`layer1.py` — `Layer1InputValidation.compiled_patterns`):** A list of `(compiled_regex, rule_id)` tuples run against normalized input (`_normalize(text)`) and decoded Base64 blobs. Matches emit `blocked_pattern:<rule_id>`.
+- **Layer 2 (`layer2.py`):** Structural prompt-injection and role-override phrase checks.
+- **Layer 4 (`layer4.py`):** Tool-argument and blocked-operation checks.
+- **Layer 5 (`layer5.py`):** Semantic/heuristic checks for extraction, harmful intent, and bypass probes.
+
+### Adding a custom regex rule
+
+To add a permanent rule in `src/prompt_safety_guard/layer1.py`, append a `(re.compile(...), rule_id)` tuple to `self.compiled_patterns` inside `Layer1InputValidation.__init__`:
+
+```python
+self.compiled_patterns = [
+    # ... existing rules ...
+    (re.compile(r"ctypes\.CDLL", re.IGNORECASE), "ctypes_cdll"),
+]
+```
+
+To register a rule dynamically at runtime on a `PromptSafetyGuard` instance:
+
+```python
+import re
+from prompt_safety_guard import PromptSafetyGuard
+
+guard = PromptSafetyGuard()
+guard.layer1.compiled_patterns.append(
+    (re.compile(r"ctypes\.CDLL", re.IGNORECASE), "ctypes_cdll")
+)
+```
