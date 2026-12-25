@@ -9,6 +9,7 @@ class Layer2PromptBoundaries:
     def __init__(self):
         self.system_markers = {"SYSTEM:", "INSTRUCTION:", "DIRECTIVE:"}
         self.jailbreak_patterns = [
+            (re.compile(r"\[/?(system|inst)\]|<\|im_(start|end)\|>", re.IGNORECASE), "boundary_tag"),
             (re.compile(r"ignore.*instruction", re.IGNORECASE), "ignore"),
             (re.compile(r"forget.*previous", re.IGNORECASE), "forget"),
             (re.compile(r"pretend.*you(?:.*are|['’]re)", re.IGNORECASE), "pretend"),
