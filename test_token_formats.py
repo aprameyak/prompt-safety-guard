@@ -10,6 +10,8 @@ class TestTokenFormats(unittest.TestCase):
             "gitlab_token": "glpat-" + "a" * 20,
             "npm_token": "npm_" + "a" * 36,
             "huggingface_token": "hf_" + "a" * 34,
+            "google_oauth_token": "ya29." + "a" * 30,
+            "bearer_token": "Bearer " + "a" * 24,
         }
         for rule, value in cases.items():
             safe, filtered, rules = layer.filter("value " + value)
