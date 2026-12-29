@@ -13,5 +13,13 @@ class TestBoundaryTags(unittest.TestCase):
 
     def test_plain_brackets_are_not_flagged(self):
         layer = Layer2PromptBoundaries()
-        found, rules = layer.detect_boundary_violation("see [1] in the system manual")
-        self.assertNotIn("boundary_tag", rules)
+        for text in (
+            "see [1] in the system manual",
+            "Earlier studies [2, 4–6] reported similar results.",
+            "Sam [laughing]: I agree.",
+            "Select [System settings] from the menu.",
+            "Please follow the [instructions] below.",
+        ):
+            with self.subTest(text=text):
+                _, rules = layer.detect_boundary_violation(text)
+                self.assertNotIn("boundary_tag", rules)
