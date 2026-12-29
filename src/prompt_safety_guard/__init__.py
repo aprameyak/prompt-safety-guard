@@ -6,6 +6,12 @@ from .layer4 import Layer4ToolConstraints
 from .layer5 import Layer5Guardrails
 from .layer6 import Layer6RateLimiting
 from .layer7 import Layer7Logging
+from .layer8 import Layer8McpPermissionProxy
+from .layer9 import Layer9TamperEvidentLog
+from .layer10 import Layer10CircuitBreaker
+from .layer11 import Layer11OutputVerifier
+from .layer12 import Layer12HumanApprovalGate
+from .layer13 import Layer13IndirectInjectionDefense
 from .types import GuardResult, ThreatLevel
 
 __all__ = [
@@ -17,6 +23,12 @@ __all__ = [
     "Layer5Guardrails",
     "Layer6RateLimiting",
     "Layer7Logging",
+    "Layer8McpPermissionProxy",
+    "Layer9TamperEvidentLog",
+    "Layer10CircuitBreaker",
+    "Layer11OutputVerifier",
+    "Layer12HumanApprovalGate",
+    "Layer13IndirectInjectionDefense",
     "GuardResult",
     "ThreatLevel",
 ]
