@@ -13,6 +13,8 @@ from .layer10 import Layer10CircuitBreaker
 from .layer11 import Layer11OutputVerifier
 from .layer12 import Layer12HumanApprovalGate
 from .layer13 import Layer13IndirectInjectionDefense
+from .layer14 import Layer14InterAgentAuth
+from .layer15 import Layer15SupplyChainScanner
 from .types import GuardResult, ThreatLevel
 
 class PromptSafetyGuard:
@@ -31,6 +33,8 @@ class PromptSafetyGuard:
     11. Output verifier (Layer 11)
     12. Human approval gate (Layer 12)
     13. Indirect injection defense (Layer 13)
+    14. Inter-agent communication authentication (Layer 14)
+    15. Supply-chain scanning for install commands (Layer 15)
     """
 
     def __init__(self, log_file: Optional[str] = None, audit_log: Optional[str] = None):
@@ -47,6 +51,8 @@ class PromptSafetyGuard:
         self.layer11 = Layer11OutputVerifier()
         self.layer12 = Layer12HumanApprovalGate()
         self.layer13 = Layer13IndirectInjectionDefense()
+        self.layer14 = Layer14InterAgentAuth()
+        self.layer15 = Layer15SupplyChainScanner()
 
     def _make_result(self, safe: bool, threat: ThreatLevel, reason: str,
                     rules: List[str], text: str, sanitized: Optional[str] = None) -> GuardResult:
@@ -181,6 +187,29 @@ class PromptSafetyGuard:
         safe, rules = self.layer13.scan(source_id, text)
         threat = ThreatLevel.HIGH if not safe else ThreatLevel.NONE
         return self._make_result(safe, threat, "OK" if safe else "Indirect injection", rules, text)
+
+    def register_agent(self, agent_id: str, shared_secret: str) -> None:
+        """Registers a sender agent's shared secret (Layer 14)."""
+        self.layer14.register_agent(agent_id, shared_secret)
+
+    def sign_agent_message(self, agent_id: str, message: str) -> str:
+        return self.layer14.sign_message(agent_id, message)
+
+    def validate_agent_message(self, agent_id: str, message: str, signature: str) -> GuardResult:
+        """Verifies a message claimed to be from agent_id against its
+        registered shared secret (Layer 14)."""
+        safe = self.layer14.verify_message(agent_id, message, signature)
+        threat = ThreatLevel.NONE if safe else ThreatLevel.CRITICAL
+        rules = [] if safe else ["unverified_agent_message"]
+        reason = "OK" if safe else f"Message signature invalid for agent {agent_id}"
+        return self._make_result(safe, threat, reason, rules, message)
+
+    def scan_install_command(self, text: str) -> GuardResult:
+        """Flags a dependency/tool install command that bypasses its
+        registry (Layer 15)."""
+        safe, rules = self.layer15.scan(text)
+        threat = ThreatLevel.HIGH if not safe else ThreatLevel.NONE
+        return self._make_result(safe, threat, "OK" if safe else "Supply-chain risk", rules, text)
 
     def verify_audit_log(self):
         """Checks the tamper-evident audit log's hash chain, if one was

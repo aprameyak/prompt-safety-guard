@@ -12,6 +12,8 @@ from .layer10 import Layer10CircuitBreaker
 from .layer11 import Layer11OutputVerifier
 from .layer12 import Layer12HumanApprovalGate
 from .layer13 import Layer13IndirectInjectionDefense
+from .layer14 import Layer14InterAgentAuth
+from .layer15 import Layer15SupplyChainScanner
 from .types import GuardResult, ThreatLevel
 
 __all__ = [
@@ -29,6 +31,8 @@ __all__ = [
     "Layer11OutputVerifier",
     "Layer12HumanApprovalGate",
     "Layer13IndirectInjectionDefense",
+    "Layer14InterAgentAuth",
+    "Layer15SupplyChainScanner",
     "GuardResult",
     "ThreatLevel",
 ]
