@@ -1,6 +1,6 @@
 from collections import OrderedDict
 from datetime import datetime, timedelta
-from typing import Dict, Optional, Tuple
+from typing import Dict, Tuple
 
 
 class Layer10CircuitBreaker:
